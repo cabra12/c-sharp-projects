@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MathGame.Application/MathGame.Application.csproj" />
+    <Project Path="src/MathGame.Console/MathGame.Console.csproj" />
+    <Project Path="src/MathGame.Domain/MathGame.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MathGame.Domain.Tests/MathGame.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
