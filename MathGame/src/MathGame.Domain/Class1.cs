@@ -9,4 +9,9 @@ public class Class1
 
     //equivalent concise single line shorthand:
     //public static bool IsInInclusiveRange(int value, int min, int max) => value >= min && value <= max;
+
+    public static int GenerateRandomNum()
+    {
+        return Random.Shared.Next(1, 101);
+    }
 }

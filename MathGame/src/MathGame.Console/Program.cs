@@ -2,119 +2,50 @@
 
 int min = 0;
 int max = 100;
-string? rawOptionInput = "";
+string rawOptionInput = "";
 string[] validOptions = ["a", "s", "m", "d"];
 int score = 0;
 
 Console.WriteLine("Welcome to the Math Game...");
 Console.WriteLine("---------------------------\n");
 Console.WriteLine("INFO: If you are wanting to do a division operation, the first number you enter must be the larger number");
+Console.WriteLine("Which would you like to do?");
+Console.WriteLine("\ta - Add");
+Console.WriteLine("\ts - Subtract");
+Console.WriteLine("\tm - Multiply");
+Console.WriteLine("\td - Divide");
+Console.WriteLine("\th - View History");
+Console.WriteLine("\tq - Quit");
+Console.Write("Your option? ");
+rawOptionInput = Console.ReadLine() ?? "";
+string cleanInput = CleanInput(rawOptionInput);
 
-for (int i = 0; i < 5; i++)
+switch (cleanInput)
 {
-    Console.WriteLine($"Question {i + 1}");
-    int num1 = PromptIntInRange($"Type a whole number from {min} to {max}, and then press Enter", min, max);
-    int num2 = PromptIntInRange($"Type another whole number from {min} to {max}, and then press Enter", min, max);
+    "a" => ,
+    "s" => ,
+    "m" => ,
+    "d" => ,
+    "h" => ,
+    "q" => ,
+    _ => "Incorrect option"
+};
 
-    while (!validOptions.Contains(rawOptionInput))
-    {
-        Console.WriteLine("Choose an option from the following list:");
-        Console.WriteLine("\ta - Add");
-        Console.WriteLine("\ts - Subtract");
-        Console.WriteLine("\tm - Multiply");
-        Console.WriteLine("\td - Divide");
-        Console.Write("Your option?: ");
-        rawOptionInput = Console.ReadLine();
-
-        if (!validOptions.Contains(rawOptionInput))
-        {
-            Console.WriteLine("Incorrect option");
-        }
-    }
-
-    switch (rawOptionInput)
-    {
-        case "a" or "A":
-            TakeAnswer(num1, num2, "+", score);
-            break;
-        case "s" or "S":
-        case "m" or "M":
-        case "d" or "D":
-        default:
-            Console.WriteLine("Invalid Input.");
-            break;
-
-    }
-    
-}
-
-static int PromptIntInRange(string prompt, int min, int max)
+static void Operation()
 {
-    while (true)
+    for (int i = 1; i < 6; i++)
     {
-        Console.WriteLine(prompt);
-        string? rawInput = Console.ReadLine();
+        int num1 = Class1.GenerateRandomNum();
+        int num2 = Class1.GenerateRandomNum();
+        Console.WriteLine($"Question {i}: What is {num1} + {num2}?");
+        string questionUserInput = Console.ReadLine() ?? "";
+        string cleanUserInput = CleanInput(questionUserInput);
 
-        if (!int.TryParse(rawInput, out int value))
-        {
-            Console.WriteLine("Please enter a whole number.");
-            continue;
-        }
-
-        if (!Class1.IsInInclusiveRange(value, min, max))
-        {
-            Console.WriteLine($"Please enter a whole number between {min} and {max}.");
-            continue;
-        }
-
-        return value;
     }
 }
 
-static int TakeAnswer(int num1, int num2, string symbol, int score)
+static string CleanInput(string? rawInput)
 {
-    while (true)
-    {
-        Console.WriteLine($"What is {num1} {symbol} {num2}?");
-        string? rawAnswer = Console.ReadLine();
-        if (!int.TryParse(rawAnswer, out int numUserAnswer))
-        {
-            Console.WriteLine("Please enter a valid number");
-            continue;
-        }
-
-        int trueAnswer = GetTrueAnswer(symbol, num1, num2);
-        return score = CheckAnswer(numUserAnswer, trueAnswer, score);
-    }
-
+    return (rawInput ?? string.Empty).Trim().ToLowerInvariant();
 }
 
-static int GetTrueAnswer(string symbol, int num1, int num2)
-{
-    int trueAnswer = symbol switch
-    {
-        "+" => num1 + num2,
-        "-" => num1 - num2,
-        "*" => num1 * num2,
-        "/" => num1 / num2,
-        _ => throw new InvalidOperationException($"Unknown operator: {symbol}")
-    };
-
-    return trueAnswer;
-
-}
-
-static int CheckAnswer(int numUserAnswer, int trueAnswer, int score)
-{
-    if (numUserAnswer == trueAnswer)
-    {
-        score++;
-        Console.WriteLine("That's correct! Next Question...");
-    }
-    else
-    {
-        Console.WriteLine("Sorry. That was incorrect. Let's move on the the next question...");
-    }
-
-    return score;
-}
