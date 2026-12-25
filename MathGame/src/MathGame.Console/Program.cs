@@ -1,12 +1,17 @@
 ﻿using MathGame.Domain;
 
 var historyOfScores = new List<string>();
+string? mode = null;
+int? roundScore = null;
+
 
 Console.WriteLine("Welcome to the Math Game...");
 Console.WriteLine("---------------------------\n");
 
 while (true)
 {
+    mode = null;
+    roundScore = null;
     Console.WriteLine("Which would you like to do?");
     Console.WriteLine("\ta - Add");
     Console.WriteLine("\ts - Subtract");
@@ -21,16 +26,20 @@ while (true)
     switch (keyInfo.Key)
     {
         case ConsoleKey.A:
-            GetQuestionsAndScore("+");
+            roundScore = GetQuestionsAndScore("+");
+            mode = "Addition";
             break;
         case ConsoleKey.S:
-            GetQuestionsAndScore("-");
+            roundScore = GetQuestionsAndScore("-");
+            mode = "Subtraction";
             break;
         case ConsoleKey.M:
-            GetQuestionsAndScore("*");
+            roundScore = GetQuestionsAndScore("*");
+            mode = "Multiplication";
             break;
         case ConsoleKey.D:
-            GetQuestionsAndScore("/");
+            roundScore = GetQuestionsAndScore("/");
+            mode = "Division";
             break;
         case ConsoleKey.H:
             PrintHistory();
@@ -39,51 +48,50 @@ while (true)
             Console.WriteLine("Quitting program...");
             return;
         default:
-            Console.WriteLine("Invalid option");
+            Console.WriteLine("\n***Invalid option***\n");
             break;
-    } 
+    }
+
+    if (mode is not null && roundScore is not null)
+    {
+        historyOfScores.Add($"{roundScore}/5 | Mode: {mode}");
+        Console.WriteLine($"\nRound finished: {roundScore}/5\n");
+    }
 }
 
 
-void GetQuestionsAndScore(string mathSymbol)
+int GetQuestionsAndScore(string mathSymbol)
 {
     int userNumInput;
     int score = 0;
 
     for (int i = 1; i < 6; i++)
     {
-        int num1 = 0, num2 = 0;
+        (int num1, int num2) = Rules.GenerateNums(mathSymbol);
 
-        if (mathSymbol == "+" || mathSymbol == "-" || mathSymbol == "*")
-        {
-            num1 = Rules.GenerateRandomNum(1, 101);
-            num2 = Rules.GenerateRandomNum(1, 101);
-        }
-        else if (mathSymbol == "/")
-        {
-            while (num1 == 0 || num1 > 100)
-            {
-                int numDiv = Rules.GenerateRandomNum(1, 13);
-                num2 = Rules.GenerateRandomNum(1, 13);
-                num1 = numDiv * num2;
-            }
-
-        }
-
-        Console.WriteLine(FindOperation(i, num1, num2, mathSymbol));
+        Console.WriteLine("\nMATH QUIZ");
+        Console.Write(FindOperation(i, num1, num2, mathSymbol));
         string cleanUserInput = ReadFromConsole();
 
-        while (!int.TryParse(cleanUserInput, out userNumInput))
-        {
-            Console.Write("Invalid number. Please try again: ");
-            cleanUserInput = ReadFromConsole();
-        }
+        userNumInput = ValidateIfNum(cleanUserInput);
 
-        bool answer = IsCorrectAnswer(num1, num2, mathSymbol, userNumInput);
+        bool answer = Rules.IsCorrectAnswer(num1, num2, mathSymbol, userNumInput);
         score += ChangeScore(answer);
     }
 
-    historyOfScores.Add($"{score}/5 | Mode: {mathSymbol}");
+    return score;
+}
+
+static int ValidateIfNum(string cleanedInput)
+{
+    int numInput; 
+    while (!int.TryParse(cleanedInput, out numInput))
+    {
+        Console.Write("Invalid input. Please try again: ");
+        cleanedInput = ReadFromConsole();
+    }
+
+    return numInput;
 }
 
 static string ReadFromConsole()
@@ -96,27 +104,13 @@ static string FindOperation(int i, int num1, int num2, string operation)
 {
     return operation switch
     {
-        "+" => $"Question {i}: What is {num1} + {num2}",
-        "-" => $"Question {i}: What is {num1} - {num2}",
-        "*" => $"Question {i}: What is {num1} * {num2}",
-        "/" => $"Question {i}: What is {num1} / {num2}",
+        "+" => $"Question {i}: What is {num1} + {num2}?: ",
+        "-" => $"Question {i}: What is {num1} - {num2}?: ",
+        "*" => $"Question {i}: What is {num1} * {num2}?: ",
+        "/" => $"Question {i}: What is {num1} / {num2}?: ",
         _ => "Incorrect symbol"
     };
 
-}
-
-static bool IsCorrectAnswer(int num1, int num2, string operation, int userInput)
-{
-    int trueResult = operation switch
-    {
-        "+" => num1 + num2,
-        "-" => num1 - num2,
-        "*" => num1 * num2,
-        "/" => num1 / num2,
-        _ => 0
-    };
-
-    return trueResult == userInput;
 }
 
 static int ChangeScore(bool canUpdateScore)
@@ -129,7 +123,7 @@ static int ChangeScore(bool canUpdateScore)
     }
     else
     {
-        Console.WriteLine("That's incorrect. Here's the next question...");
+        Console.WriteLine("That's incorrect.");
         return 0;
     }
 }
@@ -138,16 +132,17 @@ void PrintHistory()
 {
     if (historyOfScores.Count == 0)
     {
-        Console.WriteLine("There are no past scores to display. Start a game!");
+        Console.WriteLine("\nThere are no past scores to display. Start a game!");
     }
     else
     {
-        Console.WriteLine("Here's a list of past scores");
+        Console.WriteLine("\nHere's a list of past scores");
         Console.WriteLine("-----------------------------");
         for (int i = 0; i < historyOfScores.Count; i++)
         {
             Console.WriteLine($"{i + 1}. {historyOfScores[i]}");
-        }     
+        }
+        Console.WriteLine();     
     }
 
 }
