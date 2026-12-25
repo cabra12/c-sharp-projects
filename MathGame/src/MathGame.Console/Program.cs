@@ -32,7 +32,7 @@ while (true)
             GetQuestionsAndScore("*");
             break;
         case ConsoleKey.D:
-            Console.WriteLine("Divide is not implemented yet.");
+            GetQuestionsAndScore("/");
             break;
         case ConsoleKey.H:
             Console.WriteLine("History is not implemented yet.");
@@ -54,10 +54,25 @@ void GetQuestionsAndScore(string mathSymbol)
 
     for (int i = 1; i < 6; i++)
     {
-        int num1 = Class1.GenerateRandomNum();
-        int num2 = Class1.GenerateRandomNum();
+        int num1 = 0, num2 = 0;
+
+        if (mathSymbol == "+" || mathSymbol == "-" || mathSymbol == "*")
+        {
+            num1 = Rules.GenerateRandomNum(1, 101);
+            num2 = Rules.GenerateRandomNum(1, 101);
+        }
+        else if (mathSymbol == "/")
+        {
+            while (num1 == 0 || num1 > 100)
+            {
+                int numDiv = Rules.GenerateRandomNum(1, 13);
+                num2 = Rules.GenerateRandomNum(1, 13);
+                num1 = numDiv * num2;
+            }
+
+        }
+
         Console.WriteLine(FindOperation(i, num1, num2, mathSymbol));
-        // string questionUserInput = Console.ReadLine() ?? "";
         string cleanUserInput = ReadFromConsole();
 
         while (!int.TryParse(cleanUserInput, out userNumInput))
@@ -86,6 +101,7 @@ static string FindOperation(int i, int num1, int num2, string operation)
         "+" => $"Question {i}: What is {num1} + {num2}",
         "-" => $"Question {i}: What is {num1} - {num2}",
         "*" => $"Question {i}: What is {num1} * {num2}",
+        "/" => $"Question {i}: What is {num1} / {num2}",
         _ => "Incorrect symbol"
     };
 
@@ -98,6 +114,7 @@ static bool IsCorrectAnswer(int num1, int num2, string operation, int userInput)
         "+" => num1 + num2,
         "-" => num1 - num2,
         "*" => num1 * num2,
+        "/" => num1 / num2,
         _ => 0
     };
 
