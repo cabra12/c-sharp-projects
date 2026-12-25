@@ -1,7 +1,5 @@
 ﻿using MathGame.Domain;
 
-// int min = 0;
-// int max = 100;
 var historyOfScores = new List<string>();
 
 Console.WriteLine("Welcome to the Math Game...");
@@ -35,7 +33,7 @@ while (true)
             GetQuestionsAndScore("/");
             break;
         case ConsoleKey.H:
-            Console.WriteLine("History is not implemented yet.");
+            PrintHistory();
             break;
         case ConsoleKey.Q:
             Console.WriteLine("Quitting program...");
@@ -134,4 +132,22 @@ static int ChangeScore(bool canUpdateScore)
         Console.WriteLine("That's incorrect. Here's the next question...");
         return 0;
     }
+}
+
+void PrintHistory()
+{
+    if (historyOfScores.Count == 0)
+    {
+        Console.WriteLine("There are no past scores to display. Start a game!");
+    }
+    else
+    {
+        Console.WriteLine("Here's a list of past scores");
+        Console.WriteLine("-----------------------------");
+        for (int i = 0; i < historyOfScores.Count; i++)
+        {
+            Console.WriteLine($"{i + 1}. {historyOfScores[i]}");
+        }     
+    }
+
 }
