@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CodingTracker.Console/CodingTracker.Console.csproj" />
+    <Project Path="src/CodingTracker.Data/CodingTracker.Data.csproj" />
+    <Project Path="src/CodingTracker.Domain/CodingTracker.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CodingTracker.Domain.Tests/CodingTracker.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
