@@ -1,0 +1,67 @@
+using CodingTracker.Domain;
+using Dapper;
+using Microsoft.Data.SqlClient;
+namespace CodingTracker.Data;
+
+public class CodingSessionRepository : ICodingSessionRepository
+{
+    private readonly string _connectionString;
+    //saves the database address so every method can use it without being passed in again
+
+    public CodingSessionRepository(string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        //will throw exception if there's an issue 
+        //fails fast
+        _connectionString = connectionString;
+    }
+    //private constructor in CodingSession class blocks raw, unvalidated calls from everywhere
+    //CodingSessionRow is a "dumb" shipping box Dapper fills from SQL, doesn't create CodingSession by itself
+    //TryRehydrate is the controlled gate for database rows, it has internal checks and refuses broken info
+
+    private sealed class CodingSessionRow
+    {
+        //sealed means nothing else can inherit from it, and init means Dapper/object initializers can set the values when creating the row, then lock them
+        //this class loads raw data without fighting CodingSession's private constructor
+        public int Id { get; init; }
+        public DateTimeOffset StartTime { get; init; }
+        public DateTimeOffset EndTime { get; init; }
+    }
+
+    public async Task<CodingSession?> GetByIdAsync(int id)
+    {
+        const string sql = """
+            SELECT Id, StartTime, EndTime
+            FROM CodingSession
+            WHERE Id = @Id;
+        """;
+
+        //instantiate a new connection per operation
+        await using var connection = new SqlConnection(_connectionString);
+        //creates fresh Sql server connection for this single call and cleans it up after method finishes with "await using"
+
+        //CommandDefintion object in Dapper, which bundles your SQL query, parameters and execution settings into a single package before sending it to SQL server
+        var command = new CommandDefinition(
+            //firsr argument is your SQL query string
+            sql,
+            parameters: new { Id = id }
+            //maps Id to @Id parameter in sql string, prevents SQL injection
+        );
+
+        var row = await connection.QuerySingleOrDefaultAsync<CodingSessionRow>(command);
+        //executes SQL command async and maps result to CodingSessionRow object (or returns null)
+        //QuerySingleOrDefaultAsync is a Dapper extension method that runs the query and maps the columsn from SQL server directly to matching property names on your CodingSessionRow class
+
+        if (row is null) return null;
+
+        //reminder: TryRehydrate is the only valid way for existing database rows to have proper information shaped by CodingSession object
+        //rehydrating is the step after finding/loading existing row form database, turning those saved columns back into valid CodingSession object in memory
+        if (!CodingSession.TryRehydrate(row.Id, row.StartTime, row.EndTime, out var session, out var error))
+        {
+            throw new InvalidOperationException($"Failed to rehydrate CodingSession {row.Id}: {error}");
+        }
+
+        return session;
+
+    }
+}
