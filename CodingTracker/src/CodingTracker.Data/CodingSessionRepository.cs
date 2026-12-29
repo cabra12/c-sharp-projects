@@ -44,8 +44,8 @@ public class CodingSessionRepository : ICodingSessionRepository
         var command = new CommandDefinition(
             //first argument is your SQL query string
             sql,
-            parameters: new { Id = id }
-            //maps Id to @Id parameter in sql string, prevents SQL injection
+            parameters: new { id }
+            //maps id to @Id parameter in sql string, prevents SQL injection
         );
 
         var row = await connection.QuerySingleOrDefaultAsync<CodingSessionRow>(command);
@@ -77,6 +77,8 @@ public class CodingSessionRepository : ICodingSessionRepository
         var command = new CommandDefinition(sql);
         var rows = (await connection.QueryAsync<CodingSessionRow>(command)).AsList();
         //QueryAsync returns a sequence of rows
+        //fetches results, for SELECT, no changes
+        // never returns null
         List<CodingSession> list = new List<CodingSession>(rows.Count);
 
         foreach (var row in rows)
@@ -108,9 +110,45 @@ public class CodingSessionRepository : ICodingSessionRepository
 
         var command = new CommandDefinition(
             sql,
-            parameters: new { StartTime = codingSession.StartTime, EndTime = codingSession.EndTime }
+            parameters: new { codingSession.StartTime, codingSession.EndTime }
         );
 
         return await connection.ExecuteScalarAsync<int>(command);
+        //ExecuteScalarAsync returns the "OUTPUT..." you wanted in the SQL command
+    }
+
+    public async Task<bool> UpdateAsync(CodingSession codingSession)
+    {
+        ArgumentNullException.ThrowIfNull(codingSession);
+
+        const string sql = """
+            UPDATE CodingSession
+            SET StartTime = @StartTime, EndTime = @EndTime
+            WHERE Id = @Id;
+        """;
+
+        await using var connection = new SqlConnection(_connectionString);
+
+        var command = new CommandDefinition(
+            sql,
+            parameters: new { codingSession.Id, codingSession.StartTime, codingSession.EndTime }
+        );
+
+        var rowsAffected = await connection.ExecuteAsync(command);
+        //ExecuteAsync is what you use when you're changing records (with UPDATE, DELETE, etc.)
+        return rowsAffected > 0;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        const string sql = "DELETE FROM CodingSession WHERE Id = @Id";
+        await using var connection = new SqlConnection(_connectionString);
+
+        var command = new CommandDefinition(sql, parameters: new { id });
+
+        var rowsAffected = await connection.ExecuteAsync(command);
+        //ExecuteAsync is what you use when you're changing records (with UPDATE, DELETE, etc.)
+        if (rowsAffected > 1) throw new InvalidOperationException($"Expected at most 1 row deleted for CodingSession {id}, but got {rowsAffected}.");
+        return rowsAffected == 1;
     }
 }
