@@ -1,4 +1,6 @@
-﻿namespace CodingTracker.Domain;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace CodingTracker.Domain;
 
 public class CodingSession
 {
@@ -18,7 +20,8 @@ public class CodingSession
 
     public static bool TryCreate(DateTimeOffset startTimeInput, DateTimeOffset endTimeInput, out CodingSession? result, out string error) => TryBuild(id: 0, requirePositiveId: false, startTimeInput, endTimeInput, out result, out error);
 
-    internal static bool TryRehydrate(int id, DateTimeOffset startTimeInput, DateTimeOffset endTimeInput, out CodingSession? result, out string error) => TryBuild(id, requirePositiveId: true, startTimeInput, endTimeInput, out result, out error);
+    internal static bool TryRehydrate(int id, DateTimeOffset startTimeInput, DateTimeOffset endTimeInput, [NotNullWhen(true)] out CodingSession? result, out string error) => TryBuild(id, requirePositiveId: true, startTimeInput, endTimeInput, out result, out error);
+    //[NotNullWhen(true)] to a parameter tells compiler that the parameter is guaranteed not to be null whenver the method returns true
 
     private static bool TryBuild(int id, bool requirePositiveId, DateTimeOffset startTimeInput, DateTimeOffset endTimeInput, out CodingSession? result, out string error)
     {

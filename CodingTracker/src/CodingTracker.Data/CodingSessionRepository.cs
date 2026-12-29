@@ -42,7 +42,7 @@ public class CodingSessionRepository : ICodingSessionRepository
 
         //CommandDefintion object in Dapper, which bundles your SQL query, parameters and execution settings into a single package before sending it to SQL server
         var command = new CommandDefinition(
-            //firsr argument is your SQL query string
+            //first argument is your SQL query string
             sql,
             parameters: new { Id = id }
             //maps Id to @Id parameter in sql string, prevents SQL injection
@@ -62,6 +62,55 @@ public class CodingSessionRepository : ICodingSessionRepository
         }
 
         return session;
+    }
 
+    public async Task<IReadOnlyList<CodingSession>> GetAllAsync()
+    {
+        const string sql = """
+            SELECT Id, StartTime, EndTime
+            FROM CodingSession
+            ORDER BY StartTime DESC;
+        """;
+
+        await using var connection = new SqlConnection(_connectionString);
+
+        var command = new CommandDefinition(sql);
+        var rows = (await connection.QueryAsync<CodingSessionRow>(command)).AsList();
+        //QueryAsync returns a sequence of rows
+        List<CodingSession> list = new List<CodingSession>(rows.Count);
+
+        foreach (var row in rows)
+        {
+            if (CodingSession.TryRehydrate(row.Id, row.StartTime, row.EndTime, out var session, out var error))
+            {
+                list.Add(session);
+            }
+            else
+            {
+                throw new InvalidOperationException($"Failed to rehydrate CodingSession {row.Id}: {error}");
+            }
+        }
+        return list;
+    }
+
+    public async Task<int> AddAsync(CodingSession codingSession)
+    {
+        ArgumentNullException.ThrowIfNull(codingSession);
+
+        const string sql = """
+            INSERT INTO CodingSession(StartTime, EndTime)
+            OUTPUT INSERTED.Id
+            VALUES (@StartTime, @EndTime);
+        """;
+        //"OUTPUT..." can fail if there's triggers
+
+        await using var connection = new SqlConnection(_connectionString);
+
+        var command = new CommandDefinition(
+            sql,
+            parameters: new { StartTime = codingSession.StartTime, EndTime = codingSession.EndTime }
+        );
+
+        return await connection.ExecuteScalarAsync<int>(command);
     }
 }
