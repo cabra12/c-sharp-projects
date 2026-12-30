@@ -32,10 +32,10 @@ public class CodingSession
             return false;
         }
 
-        if (startTimeInput > endTimeInput)
+        if (startTimeInput >= endTimeInput)
         {
             result = null;
-            error = "Start time cannot be after end time.";
+            error = "Start time cannot be after or equal to end time.";
             return false;
         }
 
