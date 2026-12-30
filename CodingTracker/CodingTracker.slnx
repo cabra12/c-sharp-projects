@@ -5,6 +5,7 @@
     <Project Path="src/CodingTracker.Domain/CodingTracker.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/CodingTracker.Data.Tests/CodingTracker.Data.Tests.csproj" />
     <Project Path="tests/CodingTracker.Domain.Tests/CodingTracker.Domain.Tests.csproj" />
   </Folder>
 </Solution>

@@ -15,7 +15,6 @@ public class CodingSessionRepository : ICodingSessionRepository
         //fails fast
         _connectionString = connectionString;
     }
-    //private constructor in CodingSession class blocks raw, unvalidated calls from everywhere
     //CodingSessionRow is a "dumb" shipping box Dapper fills from SQL, doesn't create CodingSession by itself
     //TryRehydrate is the controlled gate for database rows, it has internal checks and refuses broken info
 
