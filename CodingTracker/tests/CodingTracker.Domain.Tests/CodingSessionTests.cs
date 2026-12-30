@@ -40,6 +40,48 @@ public class CodingSessionTests
         Assert.Null(result);
     }
 
+    [Fact]
+    public void TryRehydrate_PositiveIdAndValidRange()
+    {
+        DateTimeOffset start = new(2026, 5, 10, 8, 0, 0, TimeSpan.FromHours(-4));
+        DateTimeOffset end = new(2026, 5, 10, 10, 30, 0, TimeSpan.FromHours(-4));
+        TimeSpan expectedDuration = TimeSpan.FromMinutes(150);
+
+        bool rehydrated = CodingSession.TryRehydrate(id: 42, start, end, out CodingSession? result, out string error);
+
+        Assert.True(rehydrated);
+        Assert.NotNull(result);
+        Assert.Equal(42, result.Id);
+        Assert.Equal(start, result.StartTime);
+        Assert.Equal(end, result.EndTime);
+        Assert.Equal(expectedDuration, result.Duration);
+    }
+
+    [Fact]
+    public void TryRehydrate_ZeroId_ReturnsFalseAndError()
+    {
+        DateTimeOffset start = new(2026, 5, 10, 8, 0, 0, TimeSpan.FromHours(-4));
+        DateTimeOffset end = new(2026, 5, 10, 10, 30, 0, TimeSpan.FromHours(-4));
+
+        bool rehydrated = CodingSession.TryRehydrate(id: 0, start, end, out CodingSession? result, out string error);
+
+        Assert.False(rehydrated);
+        Assert.Null(result);
+        Assert.Equal("Persisted session Id must be greater than zero.", error);
+    }
+
+    [Fact]
+    public void TryRehydrate_NegativeId_ReturnsFalseAndError()
+    {
+        DateTimeOffset start = new(2026, 5, 10, 8, 0, 0, TimeSpan.FromHours(-4));
+        DateTimeOffset end = new(2026, 5, 10, 10, 30, 0, TimeSpan.FromHours(-4));
+
+        bool rehydrated = CodingSession.TryRehydrate(id: -42, start, end, out CodingSession? result, out string error);
+
+        Assert.False(rehydrated);
+        Assert.Null(result);
+        Assert.Equal("Persisted session Id must be greater than zero.", error);
+    }
 
 
 }
