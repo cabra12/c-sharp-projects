@@ -10,4 +10,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="CodingTracker.Data.Tests" />
+  </ItemGroup>
+
 </Project>

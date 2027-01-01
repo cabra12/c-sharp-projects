@@ -5,6 +5,7 @@ using Microsoft.Data.SqlClient;
 using CodingTracker.Domain;
 using CodingTracker.Data;
 using Xunit;
+using System.Globalization;
 
 public class CodingSessionRepositoryTests
 {
@@ -94,6 +95,23 @@ public class CodingSessionRepositoryTests
         await command.ExecuteNonQueryAsync();
     }
 
+    private static async Task DeleteSessionSafeAsync(string connectionString, int id)
+    {
+        try
+        {
+            await DeleteSessionAsync(connectionString, id);
+        }
+        catch (SqlException exception)
+        {
+            Console.WriteLine($"Cleanup skipped for CodingSession id#{id}: {exception.Message}");
+        }
+    }
+
+    private static DateTimeOffset ParseDate(string dateStr)
+    {
+        return DateTimeOffset.Parse(dateStr, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+    }
+
     [Fact]
     [Trait("Category", "Integration")] //assigning this test as an integration test (Category = Integration)
     public async Task GetByIdAsync_MissingId_ReturnsNull()
@@ -133,15 +151,7 @@ public class CodingSessionRepositoryTests
         }
         finally
         {
-            try
-            {
-                await DeleteSessionAsync(connectionString, insertedId);
-            }
-            catch (SqlException exception)
-            {
-                Console.WriteLine($"Cleanup skipped for CodingSession id#{insertedId}: {exception.Message}");
-            }
-
+            await DeleteSessionSafeAsync(connectionString, insertedId);
         }
     }
 
@@ -190,16 +200,8 @@ public class CodingSessionRepositoryTests
         {
             foreach (int id in new[] { id1, id2, id3 }) //initalizes an array with these id variables
             {
-                try
-                {
-                    await DeleteSessionAsync(connectionString, id);
-                }
-                catch (SqlException exception)
-                {
-                    Console.WriteLine($"Cleanup skipped for CodingSession {id}: {exception.Message}");
-                }
+                await DeleteSessionSafeAsync(connectionString, id);
             }
-
         }
     }
 
@@ -223,15 +225,154 @@ public class CodingSessionRepositoryTests
         }
         finally
         {
-            try
+            await DeleteSessionSafeAsync(connectionString, corruptId);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task AddAsync_NullSession_ThrowsArgumentNullException()
+    {
+        CodingSessionRepository repository = new CodingSessionRepository(ResolveConnectionString() ?? "Server=localhost,1433;Database=CodingTracker;User Id=sa;Password=dummy;");
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => repository.AddAsync(null!));
+    }
+
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("2026-12-29T10:00:00Z", "2026-12-29T12:30:00Z")]
+    public async Task AddAsync_PositiveId_HappyPath(string startStr, string endStr)
+    {
+        string? connectionString = ResolveConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        DateTimeOffset startTime = ParseDate(startStr);
+        DateTimeOffset endTime = ParseDate(endStr);
+
+        bool isSession = CodingSession.TryCreate(startTime, endTime, out CodingSession? result, out string error);
+        Assert.True(isSession, error); //if isSession is false, error message comes up to help here
+        Assert.Empty(error);
+        Assert.NotNull(result);
+
+        CodingSessionRepository repository = new CodingSessionRepository(connectionString);
+        int insertedId = 0;
+
+        try
+        {
+            insertedId = await repository.AddAsync(result);
+
+            Assert.True(insertedId > 0);
+
+            CodingSession? checkIfPersisted = await repository.GetByIdAsync(insertedId);
+
+            Assert.NotNull(checkIfPersisted);
+            Assert.Equal(insertedId, checkIfPersisted.Id);
+            Assert.Equal(startTime.ToUniversalTime(), checkIfPersisted.StartTime.ToUniversalTime());
+            Assert.Equal(endTime.ToUniversalTime(), checkIfPersisted.EndTime.ToUniversalTime());
+
+        }
+        finally
+        {
+            if (insertedId > 0)
             {
-                await DeleteSessionAsync(connectionString, corruptId);
-            }
-            catch (SqlException exception)
-            {
-                Console.WriteLine($"Cleanup skipped for CodingSession {corruptId}: {exception.Message}");
+                await DeleteSessionSafeAsync(connectionString, insertedId);
             }
         }
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task UpdateAsync_NullSession_ThrowsArgumentNullException()
+    {
+        CodingSessionRepository repository = new CodingSessionRepository(ResolveConnectionString() ?? "Server=localhost,1433;Database=CodingTracker;User Id=sa;Password=dummy;");
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() => repository.UpdateAsync(null!));
+    }
+
+    [Theory]
+    [Trait("Category", "Integration")]
+    // [InlineData("2026-12-29T10:00:00Z", "2026-12-29T12:30:00Z")]
+    [InlineData("2026-12-29T10:00:00-05:00", "2026-12-29T16:00:00+00:00")]
+    public async Task UpdateAsync_PositiveId_ReturnsTrueAndPreservesRow(string startStr, string endStr)
+    {
+        string? connectionString = ResolveConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        DateTimeOffset initialStart = ParseDate(startStr);
+        DateTimeOffset initialEnd = ParseDate(endStr);
+
+        int insertedId = await InsertSessionAsync(connectionString, initialStart, initialEnd);
+
+        DateTimeOffset updatedStart = ParseDate("2026-12-29T10:00:00Z");
+        DateTimeOffset updatedEnd = ParseDate("2026-12-29T12:30:00Z");
+
+        bool rehydrated = CodingSession.TryRehydrate(
+            insertedId,
+            updatedStart,
+            updatedEnd,
+            out CodingSession? updatedSession,
+            out string error);
+
+        Assert.True(rehydrated, error);
+        Assert.NotNull(updatedSession);
+
+        CodingSessionRepository repository = new(connectionString);
+
+        try
+        {
+            bool isUpdated = await repository.UpdateAsync(updatedSession);
+            Assert.True(isUpdated);
+
+            CodingSession? persisted = await repository.GetByIdAsync(insertedId);
+            Assert.NotNull(persisted);
+            Assert.Equal(insertedId, persisted.Id);
+            Assert.Equal(updatedStart.ToUniversalTime(), persisted.StartTime.ToUniversalTime());
+            Assert.Equal(updatedEnd.ToUniversalTime(), persisted.EndTime.ToUniversalTime());
+        }
+        finally
+        {
+            await DeleteSessionSafeAsync(connectionString, insertedId);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task DeleteAsync_MissingId_ReturnsFalse()
+    {
+        string? connectionString = ResolveConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        CodingSessionRepository repository = new CodingSessionRepository(connectionString);
+
+        bool isDeleted = await repository.DeleteAsync(id: -999_999);
+
+        Assert.False(isDeleted);
+    }
+
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("2026-12-29T10:00:00Z", "2026-12-29T12:30:00Z")]
+    public async Task DeleteAsync_ExistingRow_ReturnsTrue_HappyPath(string startStr, string endStr)
+    {
+        string? connectionString = ResolveConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return;
+
+        DateTimeOffset startTime = ParseDate(startStr);
+        DateTimeOffset endTime = ParseDate(endStr);
+
+        int insertedId = await InsertSessionAsync(connectionString, startTime, endTime);
+
+        try
+        {
+            CodingSessionRepository repository = new CodingSessionRepository(connectionString);
+            bool isDeleted = await repository.DeleteAsync(insertedId);
+
+            Assert.True(isDeleted);
+            Assert.Null(await repository.GetByIdAsync(insertedId));
+        }
+        finally
+        {
+            await DeleteSessionSafeAsync(connectionString, insertedId);
+        }
+    }
 }
