@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\CodingTracker.Domain\CodingTracker.Domain.csproj" />
     <ProjectReference Include="..\CodingTracker.Data\CodingTracker.Data.csproj" />
   </ItemGroup>
 
